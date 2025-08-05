@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Panel - Online 💼</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: white;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #00e676;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: #1e1e1e;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: #1e1e1e;
+    }
+
+    th, td {
+      padding: 10px;
+      text-align: left;
+      border: 1px solid #333;
+    }
+
+    th {
+      background: #333;
+      color: #00e676;
+    }
+
+    td {
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📊 Admin Dashboard</h1>
+
+  <div class="stats">
+    <div class="card">Today’s Ads: <b id="todayAds">0</b></div>
+    <div class="card">Yesterday’s Ads: <b id="yesterdayAds">0</b></div>
+    <div class="card">Last 7 Days Ads: <b id="weeklyAds">0</b></div>
+    <div class="card">Total Users: <b id="totalUsers">0</b></div>
+    <div class="card">Total Balance: <b id="totalBalance">0</b> ৳</div>
+  </div>
+
+  <h2>User Table</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>User ID</th>
+        <th>Balance (৳)</th>
+        <th>Total Ads</th>
+        <th>Ads Today</th>
+        <th>Referral Commission (৳)</th>
+      </tr>
+    </thead>
+    <tbody id="userTableBody">
+      <!-- Populated by JS -->
+    </tbody>
+  </table>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDXoL2A0x1x3lCTcmz_SzLQh6BaCSG-Dic",
+      authDomain: "online-fc70b.firebaseapp.com",
+      databaseURL: "https://online-fc70b-default-rtdb.firebaseio.com",
+      projectId: "online-fc70b",
+      appId: "1:82350522351:android:11e40b296e96e85b06001a"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const today = new Date();
+    const todayStr = today.toISOString().split("T")[0];
+
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().split("T")[0];
+
+    const weeklyDates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date();
+      d.setDate(today.getDate() - i);
+      weeklyDates.push(d.toISOString().split("T")[0]);
+    }
+
+    let totalUsers = 0, totalBalance = 0;
+    let todayAds = 0, yesterdayAds = 0, weeklyAds = 0;
+
+    const userTableBody = document.getElementById("userTableBody");
+
+    db.ref("users").once("value").then(snapshot => {
+      snapshot.forEach(userSnap => {
+        const userId = userSnap.key;
+        const data = userSnap.val();
+
+        totalUsers++;
+        totalBalance += data.balance || 0;
+
+        // Today's ads
+        if (data.lastAdDate === todayStr) {
+          todayAds += data.adsWatchedToday || 0;
+        }
+
+        // Yesterday's ads
+        if (data.lastAdDate === yesterdayStr) {
+          yesterdayAds += data.adsWatchedToday || 0;
+        }
+
+        // Weekly ads (approx)
+        if (weeklyDates.includes(data.lastAdDate)) {
+          weeklyAds += data.adsWatchedToday || 0;
+        }
+
+        // Add row to table
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${userId}</td>
+          <td>${(data.balance || 0).toFixed(2)}</td>
+          <td>${data.totalAds || 0}</td>
+          <td>${data.adsWatchedToday || 0}</td>
+          <td>${(data.refCommission || 0).toFixed(2)}</td>
+        `;
+        userTableBody.appendChild(row);
+      });
+
+      // Update stats
+      document.getElementById("totalUsers").innerText = totalUsers;
+      document.getElementById("totalBalance").innerText = totalBalance.toFixed(2);
+      document.getElementById("todayAds").innerText = todayAds;
+      document.getElementById("yesterdayAds").innerText = yesterdayAds;
+      document.getElementById("weeklyAds").innerText = weeklyAds;
+    });
+  </script>
+</body>
+</html>
